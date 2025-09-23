@@ -18,12 +18,10 @@ def create_mapping(folder, output_path):
         first_team = events_df.iloc[0]['team']
         if first_team in TROPHIES_2015_2016.keys() and first_team not in mapping_team_players.keys():
             mapping_team_players[first_team] = {}
-            # mapping_team_players[first_team] = set()
 
         second_team = events_df.iloc[1]['team']
         if second_team in TROPHIES_2015_2016.keys() and second_team not in mapping_team_players.keys():
             mapping_team_players[second_team] = {}
-            # mapping_team_players[second_team] = set()
 
         for idx, event in events_df.iterrows():
             if event['player'] is not None:

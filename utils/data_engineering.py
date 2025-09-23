@@ -3,16 +3,46 @@ import pandas as pd
 from global_variables import *
 
 def split_by_type(df):
+    """
+    Splits the DataFrame into penalty and non-penalty shots.
+
+    Parameters
+    -----------
+    df : pd.DataFrame
+        DataFrame containing shot data with a 'shot_type' column.
+
+    Returns
+    --------
+    penalty_df : pd.DataFrame
+        DataFrame containing only penalty shots.
+    non_penalty_df : pd.DataFrame
+        DataFrame containing only non-penalty shots.
+    """
     penalty_df = df[df['shot_type'] == 'Penalty'].copy()
     non_penalty_df = df[df['shot_type'] != 'Penalty'].copy()
     
     return penalty_df, non_penalty_df
 
 def compute_distance_angle_shot(x, y):
-    # Distance: Euclidean distance to the goal center (meters)
+    """
+    Compute the distance and angle of a shot from the goal.
+
+    Parameters
+    -----------
+    x : float
+        x-coordinate of the shot location.
+    y : float
+        y-coordinate of the shot location.
+    
+    Returns
+    --------
+    distance : float
+        Euclidean distance from the shot location to the goal center (in meters).
+    angle : float
+        Angle of the shot to the goal (in degrees).
+    """
     distance = np.sqrt((GOAL_X - x)**2 + (GOAL_Y - y)**2)
     
-    # Shot angle (degrees)
     left_post_angle = np.arctan2(GOAL_Y_TOP - y, GOAL_X - x)
     right_post_angle = np.arctan2(GOAL_Y_BOTTOM - y, GOAL_X - x)
     angle = np.abs(left_post_angle - right_post_angle)
@@ -21,6 +51,19 @@ def compute_distance_angle_shot(x, y):
     return distance, angle
 
 def add_distance_angle_columns(df):
+    """
+    Adds distance and shot angle columns to the DataFrame.
+
+    Parameters
+    -----------
+    df : pd.DataFrame
+        DataFrame containing shot data with a 'location' column.
+
+    Returns
+    --------
+    df : pd.DataFrame
+        DataFrame with added 'distance' and 'shot_angle' columns.
+    """
     df = df.copy()
     df['distance'], df['shot_angle'] = zip(*df.apply(
         lambda row: compute_distance_angle_shot(row['location'][0], row['location'][1]),
@@ -29,6 +72,23 @@ def add_distance_angle_columns(df):
     return df
 
 def ohe(df, feature, drop_original=True):
+    """
+    One-hot encodes a categorical feature in the DataFrame.
+
+    Parameters
+    -----------
+    df : pd.DataFrame
+        DataFrame containing the feature to be encoded.
+    feature : str
+        The name of the categorical feature to be one-hot encoded.
+    drop_original : bool, optional
+        Whether to drop the original feature column after encoding. Default is True.
+
+    Returns
+    --------
+    df_encoded : pd.DataFrame
+        DataFrame with the one-hot encoded feature.
+    """
     dummies = pd.get_dummies(df[feature], prefix=feature, dtype=int)
     dummies.columns = dummies.columns.str.replace(" ", "_")
     df_encoded = pd.concat([df, dummies], axis=1)
@@ -39,6 +99,21 @@ def ohe(df, feature, drop_original=True):
     return df_encoded
 
 def is_point_in_triangle(p, a, b, c):
+    """
+    Checks if a point is inside a triangle defined by three points.
+
+    Parameters
+    -----------
+    p : np.array
+        The point to check (2D coordinates).
+    a, b, c : np.array
+        The vertices of the triangle (2D coordinates).
+
+    Returns
+    --------
+    bool
+        True if the point is inside the triangle, False otherwise.
+    """
     v0 = c - a
     v1 = b - a
     v2 = p - a
@@ -50,7 +125,7 @@ def is_point_in_triangle(p, a, b, c):
     dot12 = v1.dot(v2)
 
     denom = dot00 * dot11 - dot01 * dot01
-    if denom == 0:  # Degenerate triangle (all points collinear)
+    if denom == 0:  
         return False
 
     inv_denom = 1 / denom
@@ -60,6 +135,19 @@ def is_point_in_triangle(p, a, b, c):
     return (u >= 0) and (v >= 0) and (u + v <= 1)
 
 def count_opponents_between_shot_and_goal(row):
+    """
+    Counts the number of opponents between the shot location and the goal.
+
+    Parameters
+    -----------
+    row : pd.Series
+        A row from the DataFrame containing 'location' and 'shot_freeze_frame'.
+    
+    Returns
+    --------
+    int
+        The number of opponents between the shot location and the goal.
+    """
     shot_loc = row['location']
     
     a = shot_loc
@@ -76,8 +164,21 @@ def count_opponents_between_shot_and_goal(row):
     return count
 
 def compute_time_period(row):
+    """
+    Computes the time period of the shot based on the match period and minute.
+
+    Parameters
+    -----------
+    row : pd.Series
+        A row from the DataFrame containing 'period' and 'minute'.
+
+    Returns
+    --------
+    int
+        The time period of the shot.
+    """
     p, m = row['period'], row['minute']
-    # first half
+    
     if p == 1:  
         if m <= 15:
             return TIME_PERIOD_MAPPING[1]
@@ -86,7 +187,7 @@ def compute_time_period(row):
         else:
             return TIME_PERIOD_MAPPING[3]
     
-    # second half
+    
     elif p == 2:  
         if m <= 60:
             return TIME_PERIOD_MAPPING[4]
@@ -95,15 +196,28 @@ def compute_time_period(row):
         else:
             return TIME_PERIOD_MAPPING[6]
     
-    # extra time 
+    
     elif p in [3, 4]:  
         return TIME_PERIOD_MAPPING[7]
     
-    # penalty shootout
+    
     elif p == 5:  
         return TIME_PERIOD_MAPPING[8]
 
 def feature_engineering_penalty(df:pd.DataFrame):
+    """
+    Feature engineering for penalty shots.
+
+    Parameters
+    -----------
+    df : pd.DataFrame
+        DataFrame containing penalty shot data.
+
+    Returns
+    --------
+    df : pd.DataFrame
+        DataFrame with engineered features for penalty shots.
+    """
     # Rename 'position' into 'role' and group by role
     df = df.rename(columns={'position': 'role'})
     df['role'] = df['role'].map(ROLE_MAPPING)
@@ -119,6 +233,19 @@ def feature_engineering_penalty(df:pd.DataFrame):
     return df
 
 def feature_engineering_shots(df):
+    """
+    Feature engineering for shots.
+
+    Parameters
+    -----------
+    df : pd.DataFrame
+        DataFrame containing shot data.
+
+    Returns
+    --------
+    df : pd.DataFrame
+        DataFrame with engineered features for shots.
+    """
     # Add distance and shot angle
     df = add_distance_angle_columns(df)
 

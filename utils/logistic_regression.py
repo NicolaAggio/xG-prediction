@@ -1,12 +1,24 @@
 import pandas as pd
 import matplotlib.pyplot as plt
-import statsmodels.api as sm
 import numpy as np
 from global_variables import *
 from .data_engineering import ohe
-from sklearn.metrics import roc_curve, roc_auc_score, accuracy_score, mean_squared_error
+from sklearn.metrics import roc_curve, roc_auc_score, mean_squared_error
 
 def feature_engineering_penalty(df:pd.DataFrame):
+    """
+    Feature engineering for penalty shots.
+
+    Parameters
+    -----------
+    df : pd.DataFrame
+        DataFrame containing penalty shot data.
+
+    Returns
+    --------
+    df : pd.DataFrame
+        DataFrame with engineered features for penalty shots.
+    """
     # Mapping back time period
     df['time_period'] = df['time_period'].map(TIME_PERIOD_MAPPING_INV)
 
@@ -24,6 +36,19 @@ def feature_engineering_penalty(df:pd.DataFrame):
     return df
 
 def feature_engineering_shots(df):
+    """
+    Feature engineering for shots.
+
+    Parameters
+    -----------
+    df : pd.DataFrame
+        DataFrame containing shot data.
+
+    Returns
+    --------
+    df : pd.DataFrame
+        DataFrame with engineered features for shots.
+    """
     # OHE of categorical features: role, shot body part, shot technique
     for cat_feature in ['role', 'shot_body_part', 'shot_technique', 'play_pattern']:
         df = ohe(df, cat_feature)
@@ -33,20 +58,46 @@ def feature_engineering_shots(df):
     return df
 
 def inspect_summary(model):
+    """
+    Inspects the summary of the logistic regression model.
+
+    Parameters
+    -----------
+    model : statsmodels LogitResults
+        Fitted logistic regression model.
+    """
     # summary
     print(model.summary)
     # AIC and BIC
     print("AIC:", model.aic)
     print("BIC:", model.bic_llf)
 
-    # p-values of predictors (significance)
-    #print("P-values:\n", model.pvalues)
-
-    # coefficients with significance
-    #results_table = model.summary2().tables[1]  # tidier table
-    #print(results_table)
-
 def compute_auc(y_pred, y_true):
+    """
+    Computes the AUC and optimal threshold for classification.
+
+    Parameters
+    -----------
+    y_pred : array-like
+        Predicted probabilities from the model.
+    y_true : array-like
+        True binary labels.
+
+    Returns
+    --------
+    auc : float
+        Area Under the Curve (AUC) score.
+    tpr : array
+        True Positive Rates at various thresholds.
+    fpr : array
+        False Positive Rates at various thresholds.
+    best_threshold : float
+        Optimal threshold for classification.
+    best_sensitivity : float
+        Sensitivity at the optimal threshold.
+    best_specificity : float
+        Specificity at the optimal threshold.
+    """
     fpr, tpr, thresholds = roc_curve(y_true, y_pred)
     ix = np.argmax(tpr - fpr) + 1
     auc = roc_auc_score(y_true, y_pred)
@@ -63,7 +114,19 @@ def compute_auc(y_pred, y_true):
 
 def plot_roc(auc, tpr, fpr, label="Validation"):
     """
-    Plots the 
+    Plots the ROC curve.
+
+    Parameters
+    -----------
+    auc : float
+        Area Under the Curve (AUC) score.
+    tpr : array
+        True Positive Rates at various thresholds.
+    fpr : array
+        False Positive Rates at various thresholds.
+    label : str
+        Label for the plot title.
+    -----------
     """
     plt.figure(figsize=(6,6))
     plt.plot(fpr, tpr, label=f"AUC = {auc:.3f}")
@@ -76,7 +139,23 @@ def plot_roc(auc, tpr, fpr, label="Validation"):
 
 def evaluate_model(y_pred, y_true, statsbomb_xg, label="Validation"):
     """
-    Evalautes the model 
+    Evalautes the model according to MSE, AUC, Sensitivity, Specificity.
+
+    Parameters
+    -----------
+    y_pred : array-like
+        Predicted probabilities from the model.
+    y_true : array-like
+        True binary labels.
+    statsbomb_xg : array-like
+        StatsBomb xG values for MSE calculation.
+    label : str
+        Label for the plot title.
+    -----------
+
+    Returns
+    dict
+        Dictionary containing AUC, Best Threshold, Specificity, Sensitivity, and MSE.
     """
     mse = mean_squared_error(y_pred, statsbomb_xg)
     print(f"MSE: {mse:.3f}")
@@ -93,6 +172,22 @@ def evaluate_model(y_pred, y_true, statsbomb_xg, label="Validation"):
     }
 
 def comparison_table(models, auc, best_sensitivity, best_specificity, mse):
+    """
+    Creates a comparison table for model evaluation metrics.
+
+    Parameters
+    -----------
+    models : dict
+        Dictionary of models with model names as keys.
+    auc : list
+        List of AUC scores for each model.
+    best_sensitivity : list
+        List of best sensitivity values for each model.
+    best_specificity : list
+        List of best specificity values for each model.
+    mse : list
+        List of MSE values for each model.
+    """
     # create a unique Dataframe for all the models
     model_names = list(models.keys())
     comparison_df = pd.DataFrame({
@@ -103,13 +198,3 @@ def comparison_table(models, auc, best_sensitivity, best_specificity, mse):
         'MSE': mse
     })
     return comparison_df
-
-
-    # comparison_df = pd.DataFrame({
-    #     'Model': [model_name],
-    #     'Sensitivity': [best_sensitivity],
-    #     'Specificity': [best_specificity],
-    #     'AUC': [auc],
-    #     'MSE': [mse]
-    # })
-    # return comparison_df
