@@ -8,6 +8,22 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from global_variables import *
 
 def create_mapping(folder, output_path):
+    """
+    Create a mapping between teams, roles, and players from event data.
+    The mapping is saved as a pickle file.
+
+    Parameters
+    ----------
+    folder : Path
+        Path to the folder containing event parquet files.
+    output_path : str
+        Path to save the output pickle file.
+
+    Returns
+    -------
+    dict
+        A dictionary mapping teams to roles and players.
+    """
     mapping_team_players = {}
     
     files = list(folder.glob("*.parquet"))
@@ -54,24 +70,84 @@ def create_mapping(folder, output_path):
     return mapping_team_players
 
 def is_player_in_starting_11(player_name, event):
+    """
+    Check if a player is in the starting 11 for a given event.
+
+    Parameters
+    ----------
+    player_name : str
+        Name of the player to check.
+    event : pd.Series
+        A row from the events DataFrame. 
+    
+    Returns
+    -------
+    bool
+        True if the player is in the starting 11, False otherwise.
+    """
     for player in event['tactics']['lineup']:
         if player_name == player['player']['name']:
             return True
     return False
 
 def get_time_sub_out(player_name, events_df):
+    """
+    Get the minute a player was substituted out.
+
+    Parameters
+    ----------
+    player_name : str
+        Name of the player to check.
+    events_df : pd.DataFrame
+        DataFrame containing event data.
+
+    Returns
+    -------
+    int or None
+        Minute the player was substituted out, or None if not substituted.
+    """
     for _, event in events_df.iterrows():
         if event['type'] == 'Substitution' and event['player'] == player_name:
             return event['minute']
     return None
 
 def get_time_sub_in(player_name, events_df):
+    """
+    Get the minute a player was substituted in.
+
+    Parameters
+    ----------
+    player_name : str
+        Name of the player to check.
+    events_df : pd.DataFrame
+        DataFrame containing event data.
+    
+    Returns
+    -------
+    int or None
+        Minute the player was substituted in, or None if not substituted.
+    """
     for _, event in events_df.iterrows():
         if event['type'] == 'Substitution' and event['substitution_replacement'] == player_name:
             return event['minute']
     return None
 
 def get_minutes_played_match(player_name, events_df):
+    """
+    Get the total minutes played by a player in a match.
+
+    Parameters
+    ----------
+    player_name : str
+        Name of the player to check.
+    events_df : pd.DataFrame
+        DataFrame containing event data.
+
+    Returns
+    -------
+    int
+        Total minutes played by the player in the match.
+    """
     starting_11 = is_player_in_starting_11(player_name, events_df.iloc[0]) or is_player_in_starting_11(player_name, events_df.iloc[1])
     time_sub_out = get_time_sub_out(player_name, events_df)    
     time_sub_in = get_time_sub_in(player_name, events_df)
@@ -84,6 +160,23 @@ def get_minutes_played_match(player_name, events_df):
     return minutes_played
 
 def mapping_player_minutes(folder, mapping_team_role_players, output_path="data/player_ranking/player_minutes.pkl"):
+    """
+    Map player minutes for each team and role.
+
+    Parameters
+    ----------
+    folder : Path
+        Path to the folder containing event parquet files.
+    mapping_team_role_players : dict
+        Mapping of teams to roles and players.
+    output_path : str
+        Path to save the output pickle file.
+
+    Returns
+    -------
+    dict
+        A dictionary mapping teams to roles, players, and their total minutes played.
+    """
     player_minutes = {}
 
     files = list(folder.glob("*.parquet"))
@@ -128,6 +221,21 @@ def mapping_player_minutes(folder, mapping_team_role_players, output_path="data/
     return player_minutes
 
 def filter_players_by_minutes(player_minutes, min_minutes=1800):
+    """
+    Filter players by minimum minutes played.
+
+    Parameters
+    ----------
+    player_minutes : dict
+        A dictionary mapping teams to roles, players, and their total minutes played.
+    min_minutes : int
+        Minimum minutes played to filter players.
+
+    Returns
+    -------
+    dict
+        A dictionary of players who have played at least min_minutes.
+    """
     flat_dict = {
         player: minutes
         for team_dict in player_minutes.values()
@@ -144,20 +252,31 @@ def filter_players_by_minutes(player_minutes, min_minutes=1800):
     return filtered_players
 
 def most_played_role(player_minutes):
+    """
+    Get the most played role for each player based on their minutes played.
+
+    Parameters
+    ----------
+    player_minutes : dict
+        A dictionary mapping teams to roles, players, and their total minutes played.
+    
+    Returns
+    -------
+    dict
+        A dictionary mapping teams to players and their most played role.
+    """
     team_player_roles = {}
 
     for team, roles in player_minutes.items():
         team_dict = {}
         player_role_minutes = {}
 
-        # collect minutes per role
         for role, players in roles.items():
             for player, minutes in players.items():
                 if player not in player_role_minutes:
                     player_role_minutes[player] = {}
                 player_role_minutes[player][role] = player_role_minutes[player].get(role, 0) + minutes
 
-        # pick the role with max minutes for each player
         for player, role_minutes in player_role_minutes.items():
             best_role = max(role_minutes, key=role_minutes.get)
             team_dict[player] = best_role
@@ -167,11 +286,39 @@ def most_played_role(player_minutes):
     return team_player_roles
 
 def is_in_last_third(location):
+    """
+    Check if the location is in the last third of the pitch.
+
+    Parameters
+    ----------
+    location : list or tuple
+        A list or tuple representing the (x, y) coordinates on the pitch.
+
+    Returns
+    -------
+    bool
+        True if the location is in the last third, False otherwise.
+    """
     if location[0] >= 80:
         return True
     return False
 
 def compute_clean_sheets(player_name, folder):
+    """
+    Compute the number of clean sheets for a given player.
+
+    Parameters
+    ----------
+    player_name : str
+        Name of the player to check.
+    folder : Path
+        Path to the folder containing event parquet files.
+
+    Returns
+    -------
+    int
+        Number of clean sheets for the player.
+    """
     files = list(folder.glob("*.parquet"))
     clean_sheets = 0
 
@@ -195,6 +342,23 @@ def compute_clean_sheets(player_name, folder):
     return clean_sheets
 
 def feature_creation(players, folder, output_path="data/player_ranking/dataset.pkl"):
+    """
+    Create features for each player based on their performance data.
+
+    Parameters
+    ----------
+    players : dict
+        A dictionary of players with their minutes played.
+    folder : Path
+        Path to the folder containing event parquet files.
+    output_path : str
+        Path to save the output parquet file.
+
+    Returns
+    -------
+    pd.DataFrame
+        A DataFrame containing features for each player.
+    """
     player_features = {player: {
         'Minutes played' : players[player],
         'Duels won' : 0,
@@ -351,6 +515,19 @@ def feature_creation(players, folder, output_path="data/player_ranking/dataset.p
     return players_features
 
 def transform_features(df):
+    """
+    Transform features into per 90 minutes metrics and create additional metrics.
+
+    Parameters
+    ----------
+    df : pd.DataFrame
+        DataFrame containing player features.
+
+    Returns
+    -------
+    pd.DataFrame
+        DataFrame containing transformed player features.
+    """
     df = df.copy()
     df.index.name = "Player"   
 

@@ -16,7 +16,7 @@ pip install -r requirements.txt
 
 ### Download data
 
-Using the following commands it is possible to download the datasets used in the project. The statsbomb folder containing the open data should be located in the root directory of the project.
+Using the following commands it is possible to download the datasets used in the project. The *statsbomb* folder containing the open data should be located in the root directory of the project.
 
 ```bash
 python src/create_xg_dataset.py
