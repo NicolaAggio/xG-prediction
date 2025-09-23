@@ -4,6 +4,18 @@ import seaborn as sns
 from itertools import combinations
 
 def plot_categorical_distribution(data, column, figsize=(8, 6)):
+    """
+    Plot the distribution of a categorical variable.
+
+    Parameters
+    ---------- 
+    data : pd.DataFrame
+        The DataFrame containing the categorical column.
+    column : str
+        The name of the categorical column to plot.
+    figsize : tuple
+        Size of the figure.
+    """
     counts = data[column].value_counts()
 
     plt.figure(figsize=figsize)
@@ -31,10 +43,10 @@ def plot_multiple_categorical_distributions(data, columns, n_cols=2, figsize=(12
         Overall size of the figure.
     """
     n_features = len(columns)
-    n_rows = -(-n_features // n_cols)  # ceiling division
+    n_rows = -(-n_features // n_cols)  
     
     fig, axes = plt.subplots(n_rows, n_cols, figsize=figsize, constrained_layout=True)
-    axes = axes.flatten()  # flatten in case of multiple rows
+    axes = axes.flatten()  
     
     for i, col in enumerate(columns):
         if col in ['is_goal', 'shot_first_time', 'has_key_pass', 'shot_open_goal', 'is_open_play', 'under_pressure', 'shot_follows_dribble']:
@@ -49,7 +61,6 @@ def plot_multiple_categorical_distributions(data, columns, n_cols=2, figsize=(12
         axes[i].set_ylabel("Count", fontsize=10)
         axes[i].tick_params(axis='x', rotation=45)
     
-    # Hide unused subplots if columns < n_rows * n_cols
     for j in range(i+1, len(axes)):
         fig.delaxes(axes[j])
     
@@ -89,19 +100,17 @@ def plot_categorical_vs_response(df, feature_col, mode='proportion', figsize=(10
         DataFrame containing the feature and response.
     feature_col : str
         Column name of the categorical feature.
-    response_col : str
-        Column name of the binary response variable (0/1 or bool).
+    mode : str, {'proportion','count'}, default='proportion'
+        If 'proportion', plots the proportion of outcomes.
+        If 'count', plots stacked counts.
     figsize : tuple
         Figure size.
     """
+
     if mode == 'proportion':
-        # Compute counts per category for each response value
         counts = pd.crosstab(df[feature_col], df['is_goal'])
-        
-        # Convert to proportions
         proportions = counts.div(counts.sum(axis=1), axis=0)
         
-        # Plot stacked bar chart
         proportions.plot(kind='bar', stacked=True, color=['red','green'], figsize=figsize, edgecolor='black')
         
         plt.title(f"Proportion of goals by {feature_col}", fontsize=14, fontweight='bold')
@@ -121,8 +130,7 @@ def plot_categorical_vs_response(df, feature_col, mode='proportion', figsize=(10
         plt.ylabel("Count")
         plt.show()
 
-def plot_multiple_categorical_vs_response(df, feature_cols, mode='proportion', response_col='is_goal',
-                                          n_cols=2, figsize=(14, 10)):
+def plot_multiple_categorical_vs_response(df, feature_cols, mode='proportion', response_col='is_goal', n_cols=2, figsize=(14, 10)):
     """
     Plot the relationship between multiple categorical features and a binary response variable.
     Each feature gets its own subplot.
@@ -171,14 +179,12 @@ def plot_multiple_categorical_vs_response(df, feature_cols, mode='proportion', r
         ax.set_xlabel(feature_col)
         ax.tick_params(axis='x', rotation=45)
 
-    # Remove extra empty axes
     for j in range(i+1, len(axes)):
         fig.delaxes(axes[j])
 
     plt.show()
 
-def plot_multiple_numerical_vs_response(df, feature_cols, response_col='is_goal',
-                                        n_cols=2, figsize=(10, 6)):
+def plot_multiple_numerical_vs_response(df, feature_cols, response_col='is_goal', n_cols=2, figsize=(10, 6)):
     """
     Plot the relationship between multiple numerical features and a categorical response variable.
     Each feature gets its own subplot with a boxplot.
@@ -215,7 +221,6 @@ def plot_multiple_numerical_vs_response(df, feature_cols, response_col='is_goal'
         ax.set_xlabel(response_col)
         ax.set_ylabel(feature_col)
 
-    # Remove extra empty axes
     for j in range(i + 1, len(axes)):
         fig.delaxes(axes[j])
 
@@ -240,7 +245,6 @@ def plot_categorical_heatmap(df, cat1, cat2, normalize=False, figsize=(8,6), cma
     cmap : str
         Colormap for the heatmap.
     """
-    # Compute contingency table
     counts = pd.crosstab(df[cat1], df[cat2])
         
     plt.figure(figsize=figsize)
@@ -274,7 +278,7 @@ def plot_multiple_categorical_heatmaps(df, columns, mode="count", n_cols=2, figs
     """
     pairs = list(combinations(columns, 2))  
     n_plots = len(pairs)
-    n_rows = -(-n_plots // n_cols)  # ceil division
+    n_rows = -(-n_plots // n_cols) 
     
     fig, axes = plt.subplots(n_rows, n_cols, figsize=figsize, constrained_layout=True)
     axes = axes.flatten()
@@ -295,14 +299,12 @@ def plot_multiple_categorical_heatmaps(df, columns, mode="count", n_cols=2, figs
         axes[i].set_xlabel(cat2, fontsize=10)
         axes[i].set_ylabel(cat1, fontsize=10)
     
-    # Hide unused axes
     for j in range(i+1, len(axes)):
         fig.delaxes(axes[j])
     
     plt.show()
 
-def plot_categorical_heatmaps_vs_feature(df, feature, other_features, mode="count",
-                                         n_cols=2, figsize=(14, 10), cmap="Blues"):
+def plot_categorical_heatmaps_vs_feature(df, feature, other_features, mode="count", n_cols=2, figsize=(14, 10), cmap="Blues"):
     """
     Plot heatmaps of the relationship between one categorical feature and 
     a list of other categorical features.
@@ -326,7 +328,7 @@ def plot_categorical_heatmaps_vs_feature(df, feature, other_features, mode="coun
         Colormap for the heatmap.
     """
     n_plots = len(other_features)
-    n_rows = -(-n_plots // n_cols)  # ceil division
+    n_rows = -(-n_plots // n_cols)  
 
     fig, axes = plt.subplots(n_rows, n_cols, figsize=figsize, constrained_layout=True)
     axes = axes.flatten()
@@ -347,7 +349,6 @@ def plot_categorical_heatmaps_vs_feature(df, feature, other_features, mode="coun
         axes[i].set_xlabel(cat, fontsize=10)
         axes[i].set_ylabel(feature, fontsize=10)
 
-    # Hide unused axes
     for j in range(i+1, len(axes)):
         fig.delaxes(axes[j])
 

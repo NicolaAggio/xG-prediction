@@ -23,12 +23,11 @@ def plot_freeze_frame(freeze_frame, shooter_location, pitch_length=120, pitch_wi
     pitch_width : int, optional
         Width of the pitch (default 80).
     """
-    # Create pitch
     pitch = Pitch(pitch_type='statsbomb',
                   pitch_length=pitch_length, pitch_width=pitch_width,
                   line_color='black')
     
-    fig, ax = pitch.draw(figsize=(12, 8))
+    _, ax = pitch.draw(figsize=(12, 8))
     
     shooter_x, shooter_y = shooter_location
 
@@ -39,14 +38,11 @@ def plot_freeze_frame(freeze_frame, shooter_location, pitch_length=120, pitch_wi
 
     for player in freeze_frame:
         x, y = player['location']
-        name = player['player']['name']
         position_name = player['position']['name']
         teammate = player['teammate']
 
-        # Colors: teammates = blue, opponents = black
         color = 'blue' if teammate else 'black'
         size = 150
-        # Highlight goalkeepers with square marker
         marker = 's' if 'keeper' in position_name.lower() else 'o'
         
         ax.scatter(x, y, c=color, s=size, marker=marker,
@@ -123,18 +119,15 @@ def plot_shot_heatmap(shots_df, bins=(50, 34), pitch_length=120, pitch_width=80)
     """
     shots_df[['x', 'y']] = pd.DataFrame(shots_df['location'].tolist(), index=shots_df.index)
     
-    # Create the pitch
     pitch = Pitch(pitch_type='statsbomb',
                   pitch_length=pitch_length, pitch_width=pitch_width,
                   line_color='black')
     
     _, ax = pitch.draw(figsize=(10, 7))
     
-    # Compute bin statistics (counts)
     bin_stat = pitch.bin_statistic(shots_df['x'], shots_df['y'],
                                    statistic='count', bins=bins)
     
-    # Plot heatmap on pitch
     pitch.heatmap(bin_stat, ax=ax, cmap='Reds', alpha=0.9)
     pitch.draw(ax = ax)
     
@@ -159,35 +152,29 @@ def plot_goal_heatmap(shots_df, location_col='location', goal_col='is_goal',
     pitch_length, pitch_width : int
         Dimensions of the pitch (default StatsBomb dimensions: 120 x 80).
     """
-    # Filter only goals
     goals_df = shots_df[shots_df[goal_col] == 1].copy()
     if goals_df.empty:
         print("No goals to plot.")
         return
     
-    # Split array into separate columns
     goals_df[['x', 'y']] = pd.DataFrame(goals_df[location_col].tolist(), index=goals_df.index)
     
-    # Create pitch
     pitch = Pitch(pitch_type='statsbomb',
                   pitch_length=pitch_length, pitch_width=pitch_width,
                   line_color='black')
     
-    fig, ax = pitch.draw(figsize=(10, 7))
+    _, ax = pitch.draw(figsize=(10, 7))
     
-    # Compute bin statistics (counts)
     bin_stat = pitch.bin_statistic(goals_df['x'], goals_df['y'],
                                    statistic='count', bins=bins)
     
-    # Plot heatmap on pitch
     pitch.heatmap(bin_stat, ax=ax, cmap='Reds', alpha=0.9)
     pitch.draw(ax = ax)
     
     plt.title("Goal Location Heatmap", fontsize=16)
     plt.show()
 
-def plot_scoring_probability_heatmap(shots_df, location_col='location', goal_col='is_goal', 
-                                     bins=(50, 34), pitch_length=120, pitch_width=80):
+def plot_scoring_probability_heatmap(shots_df, location_col='location', goal_col='is_goal', bins=(50, 34), pitch_length=120, pitch_width=80):
     """
     Plot a heatmap showing scoring probability (goals/shots) at different pitch locations.
     
@@ -204,35 +191,28 @@ def plot_scoring_probability_heatmap(shots_df, location_col='location', goal_col
     pitch_length, pitch_width : int
         Dimensions of the pitch (default StatsBomb dimensions: 120 x 80).
     """
-    # Split array into separate columns
     shots_df[['x', 'y']] = pd.DataFrame(shots_df[location_col].tolist(), index=shots_df.index)
 
-    # Create pitch
     pitch = Pitch(pitch_type='statsbomb',
                   pitch_length=pitch_length, pitch_width=pitch_width,
                   line_color='black')
     
     _, ax = pitch.draw(figsize=(10, 7))
     
-    # Bin all shots
     shots_stat = pitch.bin_statistic(shots_df['x'], shots_df['y'], 
                                      statistic='count', bins=bins)
     
-    # Bin only goals
     goals_df = shots_df[shots_df[goal_col] == 1]
     goals_stat = pitch.bin_statistic(goals_df['x'], goals_df['y'], 
                                      statistic='count', bins=bins)
     
-    # Compute scoring probability safely (avoid division by zero)
     with np.errstate(divide='ignore', invalid='ignore'):
         prob_stat = np.divide(goals_stat['statistic'], shots_stat['statistic'])
         prob_stat = np.nan_to_num(prob_stat, nan=0.0, posinf=0.0, neginf=0.0)
     
-    # Store result back into a bin_statistic object for plotting
     prob_map = shots_stat
     prob_map['statistic'] = prob_stat
     
-    # Plot heatmap of scoring probability
     pitch.heatmap(prob_map, ax=ax, cmap='Reds', edgecolors=None, vmin=0, vmax=1, alpha=0.9)
     pitch.draw(ax = ax)
 
@@ -261,22 +241,18 @@ def plot_xg_heatmap(shots_df, location_col='location', xg_col='shot_statsbomb_xg
         print("No shots to plot.")
         return
 
-    # Split array into separate columns
     shots_df[['x', 'y']] = pd.DataFrame(shots_df[location_col].tolist(), index=shots_df.index)
 
-    # Create pitch
     pitch = Pitch(pitch_type='statsbomb',
                   pitch_length=pitch_length, pitch_width=pitch_width,
                   line_color='black')
     
     _, ax = pitch.draw(figsize=(10, 7))
     
-    # Bin statistic: sum of xG values per bin
     xg_stat = pitch.bin_statistic(shots_df['x'], shots_df['y'],
                                   values=shots_df[xg_col],
                                   statistic='sum', bins=bins)
     
-    # Plot heatmap
     pitch.heatmap(xg_stat, ax=ax, cmap='Reds', edgecolors=None, alpha=0.9)
     pitch.draw(ax = ax)
 

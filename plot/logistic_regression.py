@@ -1,6 +1,5 @@
 import matplotlib.pyplot as plt
 import seaborn as sns
-
 import matplotlib.pyplot as plt
 import seaborn as sns
 import pandas as pd
@@ -20,15 +19,12 @@ def plot_xg_comparison(y_true, y_pred, figsize=(8, 6)):
     """
     plt.figure(figsize=figsize)
     
-    # Prepare a DataFrame for easier plotting
     df = pd.DataFrame({
         "StatsBomb xG": y_true,
         "Predicted xG": y_pred
     })
     
-    # Scatterplot for StatsBomb xG
     sns.scatterplot(x=df.index, y="StatsBomb xG", data=df, color="blue", label="StatsBomb xG", alpha=0.6)
-    # Scatterplot for Predicted xG
     sns.scatterplot(x=df.index, y="Predicted xG", data=df, color="orange", label="Predicted xG", alpha=0.6)
 
     plt.xlabel("Shot index", fontsize=12)
