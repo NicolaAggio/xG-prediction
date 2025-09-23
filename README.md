@@ -1,4 +1,4 @@
-# xG Model
+# Parma Calcio assignments
 
 ### Installation
 ```bash
