@@ -1,4 +1,0 @@
-pip list --format=freeze | grep -v "file://" > requirements.txt
-
-
-jupyter nbconvert --to html 1_EDA.ipynb 
